@@ -1,0 +1,11 @@
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.session
+*.test
+*.exe
+coverage.out
+/.scratch/
