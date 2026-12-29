@@ -25,6 +25,8 @@ type Pending struct {
 type Tokens struct {
 	AccessToken, RefreshToken, IDToken, Subject string
 	ExpiresAt                                   time.Time
+	// LogoutBinding 仅供受信应用在用户确认后交接退出，未签发时为空。
+	LogoutBinding string
 }
 
 // Principal 是单次内省的结果，不能在下一次受保护请求中复用。

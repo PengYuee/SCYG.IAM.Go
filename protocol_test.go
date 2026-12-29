@@ -139,7 +139,7 @@ func TestProtocolLoginAndRefresh(t *testing.T) {
 			form.Get("code") != query.Get("code") || form.Get("redirect_uri") != "https://app.test/callback" {
 			t.Fatal("invalid code exchange form")
 		}
-		return 200, `{"token_type":"Bearer","access_token":"opaque","expires_in":45,"refresh_token":"old","id_token":"` + id + `"}`
+		return 200, `{"token_type":"Bearer","access_token":"opaque","expires_in":45,"refresh_token":"old","logout_binding":"login-binding","id_token":"` + id + `"}`
 	}
 	bad := p
 	bad.Nonce = "wrong"
@@ -150,6 +150,9 @@ func TestProtocolLoginAndRefresh(t *testing.T) {
 	tokens, err := c.Exchange(ctx, query, p)
 	if err != nil || tokens.Subject != "user" || tokens.IDToken != id || tokens.AccessToken != "opaque" || !tokens.ExpiresAt.After(time.Now()) {
 		t.Fatal("valid ID token exchange failed")
+	}
+	if tokens.LogoutBinding != "login-binding" {
+		t.Fatal("code exchange lost the logout binding")
 	}
 	if tokens.ExpiresAt.Before(before.Add(45*time.Second)) || tokens.ExpiresAt.After(time.Now().Add(45*time.Second)) {
 		t.Fatal("missing absolute expiry must fall back to expires_in")
@@ -210,7 +213,7 @@ func TestProtocolExchangeWithoutRefreshToken(t *testing.T) {
 	query := url.Values{"code": {"authorization-code"}, "state": {pending.State}}
 	got, err := c.Exchange(t.Context(), query, pending)
 	if err != nil || got.Subject != "user" || got.IDToken != id || got.AccessToken != "opaque" ||
-		got.RefreshToken != "" || !got.ExpiresAt.Equal(expiry) {
+		got.RefreshToken != "" || got.LogoutBinding != "" || !got.ExpiresAt.Equal(expiry) {
 		t.Fatalf("wrong online-only exchange result or expiry: %v, %v", got.ExpiresAt, err)
 	}
 	tr.reply = func(url.Values) (int, string) {

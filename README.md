@@ -9,7 +9,7 @@ SCYG IAM 的 Go 后端客户端。提供浏览器登录、令牌内省、服务�
 在使用 Go 1.26 或更高版本的业务模块中执行：
 
 ```sh
-go get github.com/PengYuee/SCYG.IAM.Go@v0.1.0
+go get github.com/PengYuee/SCYG.IAM.Go@v0.2.0
 ```
 
 包名为 `iam`。在后端加载密钥，不要将私钥、授权码、令牌或会话内容传给前端脚本或写入日志。
@@ -23,6 +23,10 @@ go get github.com/PengYuee/SCYG.IAM.Go@v0.1.0
 3. 使用 `NewSessions` 连接 Redis，提供应用专用前缀、独立随机密钥、空闲期限、最长有效期和 `Client.Refresh`。也可通过 `NewSessionsWithStore` 提供支持原子条件写入的存储。调用 `Sessions.Create` 后只将会话 ID 写入安全的 HttpOnly Cookie。
 4. 每次受保护请求调用 `Sessions.Authenticate(ctx, id, client.Introspect)`，核对客户端后用 `Principal.Allows` 判断操作权限。`ErrNoSession` 表示需要重新登录，依赖故障不等同于退出。资源归属、业务状态和跨站请求防护由应用负责。
 5. 退出时用 `Sessions.Peek` 获取可选的 ID Token 提示，删除本站会话并清理 Cookie，再让浏览器前往 `Client.LogoutURL` 返回的地址。删除本地会话不代表 IAM 退出已完成。
+
+受信应用如需在本站确认退出，可在删除会话前用 `Sessions.Peek` 读取 `Tokens.LogoutBinding`。这是 IAM 换码时可选返回的 `logout_binding`，随会话加密保存，`Sessions` 刷新令牌时保留原值，不延长绑定期限。只在用户确认后通过表单 POST 交给 IAM，不得传给 `Client.LogoutURL`、写入日志或浏览器持久存储。
+
+从 `v0.1.0` 升级时，先升级所有后端实例，再启用本站确认。旧会话不会自动取得绑定。若 `LogoutBinding` 为空，不能使用本站确认后的退出交接，也不能将本地退出视为统一退出成功。普通退出流程仍可用。
 
 机器令牌不能代替用户登录。接收权限清单同步请求时，先内省，再用 `Principal.CanSync` 核对同步身份和作用域。
 

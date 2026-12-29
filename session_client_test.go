@@ -82,7 +82,10 @@ func TestRefreshClientRecovery(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				id, err := s.Create(ctx, Tokens{Subject: "user", AccessToken: "expired", RefreshToken: "old", ExpiresAt: time.Now()})
+				id, err := s.Create(ctx, Tokens{
+					Subject: "user", AccessToken: "expired", RefreshToken: "old", ExpiresAt: time.Now(),
+					LogoutBinding: "original-binding",
+				})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -115,6 +118,9 @@ func TestRefreshClientRecovery(t *testing.T) {
 				got, err := s.Get(ctx, id)
 				if err != nil || calls != 2 || got.Subject != "user" || got.AccessToken != "new" || got.RefreshToken != "rotated" {
 					t.Fatalf("repair did not recover the original session: calls=%d err=%v", calls, err)
+				}
+				if stored, err := s.Peek(ctx, id); err != nil || stored.LogoutBinding != "original-binding" {
+					t.Fatal("logout binding lost after session rotation")
 				}
 			})
 		})

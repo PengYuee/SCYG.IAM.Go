@@ -113,7 +113,7 @@ func (s *Sessions) Create(ctx context.Context, t Tokens) (string, error) {
 	return id, nil
 }
 
-// Peek 供退出流程读取 ID Token，不刷新已过期的访问令牌。
+// Peek 供退出流程读取 ID Token 和可选的退出绑定，不刷新已过期的访问令牌。
 func (s *Sessions) Peek(ctx context.Context, id string) (Tokens, error) {
 	record, _, err := s.load(ctx, s.key(id))
 	return record.Tokens, err
@@ -215,6 +215,8 @@ func (s *Sessions) rotate(ctx context.Context, key, lease string, record session
 		record.RetryAfter = now.Add(time.Second)
 	} else {
 		next.Subject = record.Subject
+		// 绑定只在登录时签发，刷新不能替换或延长它。
+		next.LogoutBinding = record.LogoutBinding
 		if next.IDToken == "" {
 			next.IDToken = record.IDToken
 		}

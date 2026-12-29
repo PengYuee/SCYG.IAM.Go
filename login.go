@@ -106,6 +106,9 @@ func (c *Client) tokens(ctx context.Context, token *oauth2.Token, nonce string) 
 		return Tokens{}, errors.New("iam: ID token verification failed")
 	}
 	result.IDToken, result.Subject = id, claims.Subject
+	if nonce != "" {
+		result.LogoutBinding, _ = token.Extra("logout_binding").(string)
+	}
 	return result, nil
 }
 
